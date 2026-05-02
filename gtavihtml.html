@@ -1,0 +1,298 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Grand Theft Auto VI Countdown</title>
+    <link rel="icon" href="GTAVIWebIcon.ico">
+
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            height: 100vh;
+            font-family: sans-serif;
+            color: white;
+            cursor: pointer;
+            overflow: hidden;
+        }
+
+        .background {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: url('JasonAndLuciaLandscape.png') no-repeat center center / cover;
+            z-index: 0;
+        }
+
+        .subtitle {
+            position: fixed;
+            left: 50%;
+            transform: translateX(-50%);
+            z-index: 2;
+            font-family: sans-serif;
+            font-weight: bold;
+            letter-spacing: 0.06em;
+            text-transform: uppercase;
+            white-space: nowrap;
+            text-shadow: 0 2px 12px rgba(0, 0, 0, 0.7);
+            opacity: 0;
+            transition: opacity 0.3s ease;
+            pointer-events: none;
+            /* font-size set by JS — proportional to timer */
+        }
+
+        .subtitle.visible {
+            opacity: 1;
+        }
+
+        .countdown-container {
+            position: fixed;
+            left: 50%;
+            transform: translateX(-50%);
+            z-index: 2;
+            text-align: center;
+            display: flex;
+            align-items: flex-start;
+            font-weight: bold;
+            white-space: nowrap;
+        }
+
+        .time-box {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        .number {
+            font-size: 1em;
+            line-height: 1;
+        }
+
+        .label {
+            font-size: 0.25em;
+            margin-top: 0.15em;
+            line-height: 1;
+        }
+
+        .colon {
+            font-size: 1em;
+            line-height: 1;
+            padding: 0 0.05em;
+        }
+
+        .overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            object-position: center center;
+            z-index: 3;
+            pointer-events: none;
+        }
+
+        .rockstar-socials {
+            position: fixed;
+            bottom: 30px;
+            left: 50%;
+            transform: translateX(-50%);
+            z-index: 4;
+            text-align: center;
+            white-space: nowrap;
+        }
+
+        .rockstar-socials p {
+            font-size: clamp(1rem, 3vh, 2.4rem);
+            margin-bottom: 18px;
+            font-weight: bold;
+            text-shadow: -2px -2px 0 #000, 2px -2px 0 #000, -2px 2px 0 #000, 2px 2px 0 #000,
+                0px 5px 10px rgba(0, 0, 0, 0.8);
+        }
+
+        .social-icons {
+            display: flex;
+            justify-content: center;
+            gap: clamp(15px, 5vh, 50px);
+        }
+
+        .social-icons img {
+            width: clamp(35px, 8vh, 80px);
+            height: clamp(35px, 8vh, 80px);
+            object-fit: contain;
+            transition: transform 0.2s ease;
+        }
+
+        .social-icons img:hover {
+            transform: scale(1.25);
+        }
+
+        .blinking-red {
+            animation: fade-red 1.5s infinite alternate;
+        }
+
+        @keyframes fade-red {
+            0% {
+                color: white;
+                text-shadow: none;
+            }
+
+            50% {
+                color: red;
+                text-shadow: 0 0 15px rgba(255, 0, 0, 0.7);
+            }
+
+            100% {
+                color: white;
+                text-shadow: none;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+    <div class="background"></div>
+
+    <div class="subtitle" id="subtitle">GTA VI is releasing in:</div>
+
+    <div class="countdown-container" id="countdown">
+        <div class="time-box">
+            <div class="number" id="days">00</div>
+            <div class="label">Days</div>
+        </div>
+        <div class="colon">:</div>
+        <div class="time-box">
+            <div class="number" id="hours">00</div>
+            <div class="label">Hours</div>
+        </div>
+        <div class="colon">:</div>
+        <div class="time-box">
+            <div class="number" id="minutes">00</div>
+            <div class="label">Minutes</div>
+        </div>
+        <div class="colon">:</div>
+        <div class="time-box">
+            <div class="number" id="seconds">00</div>
+            <div class="label">Seconds</div>
+        </div>
+    </div>
+
+    <img src="JasonAndLucia.png" class="overlay" alt="Overlay">
+
+    <div class="rockstar-socials">
+        <p>Check out Rockstar's official socials for updates</p>
+        <div class="social-icons">
+            <a href="https://x.com/RockstarGames" target="_blank"><img src="XLogo.png" alt="X"></a>
+            <a href="https://www.instagram.com/rockstargames/" target="_blank"><img src="InstagramLogo.png"
+                    alt="Instagram"></a>
+            <a href="https://www.rockstargames.com/newswire" target="_blank"><img src="RockstarGamesLogo.png"
+                    alt="Rockstar Games"></a>
+            <a href="https://www.youtube.com/@RockstarGames" target="_blank"><img src="YTLogo.png" alt="YouTube"></a>
+        </div>
+    </div>
+
+    <script>
+        const IMG_W = 3840;
+        const IMG_H = 2628;
+
+        const CHIN_Y = 0.30;  // Jason's chin as fraction of image height
+        const FONT_SCALE = 0.125; // timer size — bumped up
+
+        const MIN_GAP_FOR_SUBTITLE = 10;
+
+        const countdown = document.getElementById('countdown');
+        const subtitle = document.getElementById('subtitle');
+
+        function layout() {
+            const vw = window.innerWidth;
+            const vh = window.innerHeight;
+
+            const scale = Math.max(vw / IMG_W, vh / IMG_H);
+            const renderedH = IMG_H * scale;
+            const offsetY = (vh - renderedH) / 2;
+
+            const chinPx = offsetY + CHIN_Y * renderedH;
+            const fontSize = renderedH * FONT_SCALE;
+
+            countdown.style.fontSize = fontSize + 'px';
+
+            // Subtitle font is 38% of the timer font size
+            subtitle.style.fontSize = (fontSize * 0.38) + 'px';
+
+            requestAnimationFrame(() => {
+                const timerH = countdown.offsetHeight;
+                const timerTop = chinPx - timerH;
+                countdown.style.top = timerTop + 'px';
+
+                const subtitleH = subtitle.offsetHeight;
+                const availableGap = timerTop;
+
+                if (availableGap >= MIN_GAP_FOR_SUBTITLE + subtitleH) {
+                    subtitle.style.top = ((availableGap - subtitleH) / 2) + 'px';
+                    subtitle.classList.add('visible');
+                } else {
+                    subtitle.classList.remove('visible');
+                }
+            });
+        }
+
+        layout();
+        window.addEventListener('resize', layout);
+
+        // ── Countdown ────────────────────────────────────────────────────
+        const targetDate = new Date("November 19, 2026 00:00:00").getTime();
+        const numberElements = countdown.querySelectorAll('.number, .colon');
+
+        function pad(n) { return n.toString().padStart(2, '0'); }
+
+        function updateCountdown() {
+            const now = Date.now();
+            let d = targetDate - now;
+            let days = 0, hours = 0, mins = 0, secs = 0;
+            if (d > 0) {
+                days = Math.floor(d / 86400000);
+                hours = Math.floor(d / 3600000 % 24);
+                mins = Math.floor(d / 60000 % 60);
+                secs = Math.floor(d / 1000 % 60);
+            }
+            document.getElementById('days').textContent = pad(days);
+            document.getElementById('hours').textContent = pad(hours);
+            document.getElementById('minutes').textContent = pad(mins);
+            document.getElementById('seconds').textContent = pad(secs);
+
+            const blink = d <= 3600000 || d <= 0;
+            numberElements.forEach(el => el.classList.toggle('blinking-red', blink));
+        }
+
+        setInterval(updateCountdown, 1000);
+        updateCountdown();
+
+        // ── Music ─────────────────────────────────────────────────────────
+        const music = new Audio('GTAVPauseMusic.mp3');
+        music.loop = true;
+        const savedTime = localStorage.getItem('musicTime');
+        if (savedTime) music.currentTime = parseFloat(savedTime);
+        music.addEventListener('timeupdate', () => localStorage.setItem('musicTime', music.currentTime));
+        music.addEventListener('play', () => localStorage.setItem('musicPlaying', 'true'));
+        music.addEventListener('pause', () => localStorage.setItem('musicPlaying', 'false'));
+        function startMusic() {
+            music.play().catch(() => { });
+            window.removeEventListener('click', startMusic);
+            window.removeEventListener('touchstart', startMusic);
+        }
+        window.addEventListener('click', startMusic);
+        window.addEventListener('touchstart', startMusic);
+    </script>
+
+</body>
+
+</html>
